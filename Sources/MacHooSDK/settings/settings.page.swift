@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Descriptor for a plugin-provided Settings page rendered inside the host's Preferences UI.
+/// Descriptor for a plugin-provided Settings page rendered inside the host Preferences UI.
 public struct SettingsPage: Sendable, Identifiable {
+
     /// Stable page identifier (commonly the owning plugin's identifier).
     public let id: String
 
@@ -28,17 +29,22 @@ public struct SettingsPage: Sendable, Identifiable {
         category: PluginCategory = .utilities,
         @ViewBuilder content: @escaping @MainActor @Sendable () -> Content
     ) {
-        self.id = id
-        self.title = title
-        self.subtitle = subtitle
-        self.symbolName = symbolName
-        self.category = category
+
+        self.id             = id
+        self.title          = title
+        self.subtitle       = subtitle
+        self.symbolName     = symbolName
+        self.category       = category
         self.contentBuilder = { AnyView(content()) }
+
     }
 
     /// Instantiates the Settings page view on the main actor.
     @MainActor
     public func makeView() -> AnyView {
+
         contentBuilder()
+
     }
+
 }

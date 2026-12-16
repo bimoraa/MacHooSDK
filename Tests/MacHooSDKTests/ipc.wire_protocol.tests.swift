@@ -4,8 +4,10 @@ import Testing
 
 @Suite("Out-of-Process IPC Wire Protocol & URL Routes")
 struct WireProtocolTests {
+
     @Test("MacHooProtocolVersion parses strings and evaluates compatibility rules")
     func protocolVersionCompatibility() {
+
         let host = MacHooProtocolVersion(major: 1, minor: 2, patch: 0)
 
         #expect(MacHooProtocolVersion("1.0.0")?.isCompatible(with: host) == true)
@@ -18,11 +20,13 @@ struct WireProtocolTests {
         #expect(MacHooProtocolVersion("1.0") == nil)
         #expect(MacHooProtocolVersion("invalid") == nil)
         #expect(MacHooProtocolVersion(major: 1, minor: 0, patch: 0) < host)
+
     }
 
     @Test("All wire message payload types round-trip cleanly as tagged JSON and NDJSON")
     func wireMessagesRoundTrip() throws {
-        let codec = MacHooWireCodec(hostVersion: .current)
+
+        let codec     = MacHooWireCodec(hostVersion: .current)
         let fixedDate = Date(timeIntervalSince1970: 1_760_000_000)
 
         let activity = NotchActivity(
@@ -31,7 +35,7 @@ struct WireProtocolTests {
             priority: .high,
             style: .live,
             state: .active,
-            cameraSafeLayout: .belowCamera,
+            cameraCutoutLayout: .belowCamera,
             content: NotchContent(
                 title: "Building App",
                 subtitle: "Step 3 of 5",
@@ -53,7 +57,7 @@ struct WireProtocolTests {
                 payload: .handshake(
                     HandshakePayload(
                         pluginID: "dev.example.ci",
-                        clientName: "ci-helper",
+                        clientName: "ci-agent",
                         clientVersion: "0.2.0",
                         requestedPermissions: [.ipc, .notifications]
                     )
@@ -90,32 +94,36 @@ struct WireProtocolTests {
                 requestID: "req-6",
                 sentAt: fixedDate,
                 payload: .error(WireErrorPayload(inReplyTo: "req-4", code: .notFound, message: "No active build"))
-            ),
+            )
         ]
 
         for message in messages {
+
             try message.validate()
-            let line = try codec.encodeLine(message)
-            #expect(line.last == 0x0A)
+            let line    = try codec.encodeLine(message)
             let decoded = try codec.decode(line)
+
+            #expect(line.last == 0x0A)
             #expect(decoded == message)
+
         }
 
-        // Verify flat, cross-language JSON structure for external helpers.
-        let jsonString = try #require(String(data: try codec.encode(messages[1]), encoding: .utf8))
+        let jsonString    = try #require(String(data: try codec.encode(messages[1]), encoding: .utf8))
+        let reconstructed = try upsertPayload.makeActivity(updatedAt: fixedDate)
+
         #expect(jsonString.contains("\"type\":\"activity.upsert\""))
         #expect(jsonString.contains("\"protocolVersion\":\"1.0.0\""))
-
-        let reconstructed = try upsertPayload.makeActivity(updatedAt: fixedDate)
         #expect(reconstructed.qualifiedID == "dev.example.ci.build")
         #expect(reconstructed.content == activity.content)
-        #expect(reconstructed.cameraSafeLayout == .belowCamera)
+        #expect(reconstructed.cameraCutoutLayout == .belowCamera)
+
     }
 
     @Test("Incompatible wire protocol version is rejected during decoding")
     func incompatibleWireVersionRejected() throws {
+
         let futureCodec = MacHooWireCodec(hostVersion: MacHooProtocolVersion(major: 2, minor: 0, patch: 0))
-        let hostCodec = MacHooWireCodec(hostVersion: MacHooProtocolVersion(major: 1, minor: 0, patch: 0))
+        let hostCodec   = MacHooWireCodec(hostVersion: MacHooProtocolVersion(major: 1, minor: 0, patch: 0))
 
         let futureMessage = MacHooWireMessage(
             protocolVersion: MacHooProtocolVersion(major: 2, minor: 0, patch: 0),
@@ -123,7 +131,6 @@ struct WireProtocolTests {
             sentAt: Date(timeIntervalSince1970: 1_760_000_000),
             payload: .activityDismiss(ActivityDismissPayload(pluginID: "dev.example.cli"))
         )
-
         let data = try futureCodec.encode(futureMessage)
 
         #expect(
@@ -135,13 +142,14 @@ struct WireProtocolTests {
             _ = try hostCodec.decode(data)
         }
 
-        // Opting out of version check allows diagnostic inspection.
         let inspected = try hostCodec.decode(data, validateVersion: false)
         #expect(inspected.requestID == "future-1")
+
     }
 
     @Test("MacHooURLRoute builds and parses action and dismiss URLs cleanly")
     func urlRouteRoundTrip() throws {
+
         let actionRoute = MacHooURLRoute.action(
             PluginAction(
                 pluginID: "dev.machoo.example.pomodoro",
@@ -172,13 +180,16 @@ struct WireProtocolTests {
                 parameters: ["activity": "conflict"]
             )
         )
+
         #expect(throws: MacHooError.self) {
             _ = try reservedParamRoute.makeURL()
         }
+
     }
 
     @Test("External client JSON payload matches documented wire schema")
     func externalClientJSONDecodesAndValidates() throws {
+
         let json = """
         {
           "protocolVersion": "1.0.0",
@@ -191,7 +202,7 @@ struct WireProtocolTests {
             "priority": 75,
             "style": "live",
             "state": "active",
-            "cameraSafeLayout": "belowCamera",
+            "cameraCutoutLayout": "belowCamera",
             "supportedTiers": ["compact", "banner", "expanded"],
             "metadata": { "branch": "main" },
             "content": {
@@ -208,17 +219,23 @@ struct WireProtocolTests {
         }
         """
 
-        let codec = MacHooWireCodec()
+        let codec   = MacHooWireCodec()
         let message = try codec.decode(Data(json.utf8))
         try message.validate()
 
         guard case .activityUpsert(let upsert) = message.payload else {
+
             Issue.record("Expected activity.upsert payload.")
+
             return
+
         }
+
         let activity = try upsert.makeActivity()
         #expect(activity.priority == .high)
-        #expect(activity.cameraSafeLayout == .belowCamera)
+        #expect(activity.cameraCutoutLayout == .belowCamera)
         #expect(activity.content?.progress == 0.6)
+
     }
+
 }

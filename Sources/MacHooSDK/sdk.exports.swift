@@ -1,13 +1,15 @@
 import Foundation
 
-/// Top-level metadata and version constants for `MacHooSDK`.
+/// Top-level version and URL scheme constants for `MacHooSDK`.
 public enum MacHooSDK {
+
     /// Current semantic version of the SDK package.
     public static let version = "0.1.0"
 
-    /// Default URL scheme used by `MacHooURLRoute` when no custom host scheme is provided.
+    /// Default URL scheme used by `MacHooURLRoute` when no host scheme is specified.
     public static let defaultURLScheme = "machoo"
 
-    /// Current wire protocol version supported by this release of the SDK.
+    /// Current wire protocol version spoken by this SDK release.
     public static let protocolVersion: MacHooProtocolVersion = .current
+
 }

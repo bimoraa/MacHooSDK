@@ -5,38 +5,23 @@ import PackageDescription
 let package = Package(
     name: "MacHooSDK",
     platforms: [
-        .macOS(.v14),
+        .macOS(.v14)
     ],
     products: [
-        .library(
-            name: "MacHooSDK",
-            targets: ["MacHooSDK"]
-        ),
-        .library(
-            name: "MacHooSDKTesting",
-            targets: ["MacHooSDKTesting"]
-        ),
+        .library(name: "MacHooSDK", targets: ["MacHooSDK"]),
+        .library(name: "MacHooSDKTesting", targets: ["MacHooSDKTesting"])
     ],
     targets: [
-        .target(
-            name: "MacHooSDK"
-        ),
-        .target(
-            name: "MacHooSDKTesting",
-            dependencies: ["MacHooSDK"]
-        ),
+        .target(name: "MacHooSDK"),
+        .target(name: "MacHooSDKTesting", dependencies: ["MacHooSDK"]),
         .target(
             name: "PomodoroPlugin",
             dependencies: ["MacHooSDK"],
-            path: "Examples/PomodoroPlugin"
+            path: "Examples/pomodoro_plugin"
         ),
         .testTarget(
             name: "MacHooSDKTests",
-            dependencies: [
-                "MacHooSDK",
-                "MacHooSDKTesting",
-                "PomodoroPlugin",
-            ]
-        ),
+            dependencies: ["MacHooSDK", "MacHooSDKTesting", "PomodoroPlugin"]
+        )
     ]
 )

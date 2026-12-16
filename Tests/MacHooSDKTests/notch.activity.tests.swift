@@ -4,12 +4,14 @@ import MacHooSDKTesting
 import SwiftUI
 import Testing
 
-@Suite("NotchActivity & Camera-Safe Surfaces")
+@Suite("NotchActivity & Camera Cutout Surfaces")
 @MainActor
 struct NotchActivityTests {
+
     @Test("Publish, update, priority sorting, and dismissal behave consistently")
     func activityLifecycleAndSorting() throws {
-        let context = MockHostContext(pluginID: "com.example.status")
+
+        let context  = MockHostContext(pluginID: "com.example.status")
         let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
 
         let low = NotchActivity(
@@ -46,7 +48,6 @@ struct NotchActivityTests {
         #expect(context.activity(id: "high")?.content?.subtitle == "Updated")
         #expect(context.updatedActivities.count == 1)
 
-        // Updating with `.dismissed` removes the activity cleanly.
         var dismissedLow = low
         dismissedLow.state = .dismissed
         try context.update(dismissedLow)
@@ -58,10 +59,12 @@ struct NotchActivityTests {
         context.dismissAllActivities()
         #expect(context.activeActivities().isEmpty)
         #expect(context.dismissAllCount == 1)
+
     }
 
     @Test("Cross-plugin activity spoofing and unknown updates are rejected")
     func ownershipAndUpdateGuards() {
+
         let context = MockHostContext(pluginID: "com.example.owner")
         let spoofed = NotchActivity(
             id: "status",
@@ -78,36 +81,39 @@ struct NotchActivityTests {
             pluginID: "com.example.owner",
             content: NotchContent(title: "Missing")
         )
+
         #expect(throws: MacHooError.activityNotFound(pluginID: "com.example.owner", activityID: "nonexistent")) {
             try context.update(missing)
         }
+
     }
 
     @Test("Activity validation catches invalid content, progress bounds, hex colors, and missing renderers")
     func activityValidationRules() {
+
         let emptyRenderer = NotchActivity(id: "a", pluginID: "com.example.v")
-        let badProgress = NotchActivity(
+        let badProgress   = NotchActivity(
             id: "b",
             pluginID: "com.example.v",
             content: NotchContent(title: "Build", progress: 1.5)
         )
-        let badHex = NotchActivity(
+        let badHex        = NotchActivity(
             id: "c",
             pluginID: "com.example.v",
             content: NotchContent(title: "Build", accentHex: "#XYZ")
         )
-        let dupActions = NotchActivity(
+        let dupActions    = NotchActivity(
             id: "d",
             pluginID: "com.example.v",
             content: NotchContent(
                 title: "Build",
                 actions: [
                     NotchContentAction(id: "retry", title: "Retry"),
-                    NotchContentAction(id: "retry", title: "Retry Again"),
+                    NotchContentAction(id: "retry", title: "Retry Again")
                 ]
             )
         )
-        let emptyTiers = NotchActivity(
+        let emptyTiers    = NotchActivity(
             id: "e",
             pluginID: "com.example.v",
             content: NotchContent(title: "Build"),
@@ -119,14 +125,16 @@ struct NotchActivityTests {
         #expect(throws: MacHooError.self) { try badHex.validate() }
         #expect(throws: MacHooError.self) { try dupActions.validate() }
         #expect(throws: MacHooError.self) { try emptyTiers.validate() }
+
     }
 
     @Test("Custom SwiftUI slots satisfy validation and build views on the main actor")
     func customSwiftUISlots() throws {
+
         let activity = NotchActivity(
             id: "visualizer",
             pluginID: "com.example.audio",
-            cameraSafeLayout: .flankCamera,
+            cameraCutoutLayout: .flankCamera,
             supportedTiers: []
         )
         .compactLeading { Image(systemName: "waveform") }
@@ -141,10 +149,12 @@ struct NotchActivityTests {
         #expect(activity.compactTrailing?.makeView() != nil)
         #expect(activity.banner?.makeView() != nil)
         #expect(activity.expanded?.makeView() != nil)
+
     }
 
     @Test("CameraCutoutMetrics computes keepout width and below-camera clearance")
     func cameraCutoutMetrics() {
+
         #expect(!CameraCutoutMetrics.none.isPresent)
         #expect(CameraCutoutMetrics.none.keepoutWidth == 0)
         #expect(CameraCutoutMetrics.none.minimumBelowCameraOffset == 0)
@@ -160,7 +170,10 @@ struct NotchActivityTests {
             prefersReducedMotion: true,
             appearance: .dark
         )
+
         #expect(env.surfaceKind == .dynamicIsland)
         #expect(env.prefersReducedMotion)
+
     }
+
 }

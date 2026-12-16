@@ -1,8 +1,8 @@
 import Foundation
 
-/// An action routed between the host surface (notch buttons, command palette, shortcuts, IPC)
-/// and a plugin.
+/// Action routed between the host surface (notch buttons, command palette, shortcuts, IPC) and a plugin.
 public struct PluginAction: Sendable, Hashable, Codable {
+
     /// Reverse-DNS identifier of the target or originating plugin.
     public let pluginID: String
 
@@ -22,19 +22,23 @@ public struct PluginAction: Sendable, Hashable, Codable {
         activityID: String? = nil,
         parameters: [String: String] = [:]
     ) {
-        self.pluginID = pluginID
-        self.actionID = actionID
+
+        self.pluginID   = pluginID
+        self.actionID   = actionID
         self.activityID = activityID
         self.parameters = parameters
+
     }
+
 }
 
-/// Host capability surface provided to an active ``MacHooPlugin``.
+/// Host capability surface provided to an active `MacHooPlugin`.
 ///
-/// Each plugin receives a dedicated context scoped to its own `pluginID`, ensuring storage
-/// isolation and preventing plugins from modifying activities owned by another plugin.
+/// Each plugin receives a context scoped to its own `pluginID`, enforcing storage isolation and
+/// preventing plugins from mutating activities owned by another plugin.
 @MainActor
 public protocol MacHooHostContext: AnyObject {
+
     /// Identifier of the plugin bound to this context.
     var pluginID: String { get }
 
@@ -46,14 +50,10 @@ public protocol MacHooHostContext: AnyObject {
 
     /// Publishes a new activity or replaces an existing activity with the same `id` for this plugin.
     ///
-    /// Passing an activity whose ``NotchActivity/state`` is ``NotchActivityState/dismissed``
-    /// removes the activity if present.
+    /// Passing an activity with `state == .dismissed` removes it if present.
     func publish(_ activity: NotchActivity) throws
 
-    /// Updates an existing published activity for this plugin.
-    ///
-    /// - Throws: ``MacHooError/activityNotFound(pluginID:activityID:)`` if no activity with
-    ///   `activity.id` is currently published for this plugin.
+    /// Updates an existing published activity, throwing `MacHooError.activityNotFound` if absent.
     func update(_ activity: NotchActivity) throws
 
     /// Dismisses a single activity published by this plugin.
@@ -67,4 +67,5 @@ public protocol MacHooHostContext: AnyObject {
 
     /// Returns all activities currently published by this plugin, ordered by priority.
     func activeActivities() -> [NotchActivity]
+
 }
