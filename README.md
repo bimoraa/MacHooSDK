@@ -179,3 +179,7 @@ await harness.tearDown()
 ```bash
 swift test
 ```
+
+## License
+
+`MacHooSDK` is released under the MIT License. See [LICENSE](LICENSE) for details.
